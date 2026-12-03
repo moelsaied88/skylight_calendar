@@ -111,6 +111,10 @@
           "name": "Location",
           "description": "Where the event is."
         },
+        "calendar": {
+          "name": "Sync to calendar",
+          "description": "A connected Google or iCloud calendar to copy the event to, by its name (or account/name when two share a name). skylight.get_calendars lists them. Without it the event stays on the frame only."
+        },
         "frame_id": {
           "name": "Frame ID",
           "description": "Target frame ID. Only required when multiple Skylight frames are configured. When omitted, the single configured frame is used."
@@ -152,6 +156,10 @@
         "location": {
           "name": "Location",
           "description": "New location."
+        },
+        "calendar": {
+          "name": "Sync to calendar",
+          "description": "A connected Google or iCloud calendar to copy the event to, by its name (or account/name when two share a name). skylight.get_calendars lists them. Without it the event stays on the frame only."
         },
         "frame_id": {
           "name": "Frame ID",
@@ -477,6 +485,16 @@
           "name": "Recipe ID",
           "description": "ID of the recipe whose ingredients should be added."
         },
+        "frame_id": {
+          "name": "Frame ID",
+          "description": "Target frame ID. Only required when multiple Skylight frames are configured. When omitted, the single configured frame is used."
+        }
+      }
+    },
+    "get_calendars": {
+      "name": "Get calendars",
+      "description": "List the calendars connected to the frame, with the names the Sync to calendar field of Create event and Update event accepts.",
+      "fields": {
         "frame_id": {
           "name": "Frame ID",
           "description": "Target frame ID. Only required when multiple Skylight frames are configured. When omitted, the single configured frame is used."

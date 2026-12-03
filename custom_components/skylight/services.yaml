@@ -85,6 +85,15 @@ create_event:
       description: Where the event is.
       selector:
         text: {}
+    calendar:
+      name: Sync to calendar
+      description: >-
+        A connected Google or iCloud calendar to copy the event to, by its
+        name (or account/name when two share a name). skylight.get_calendars
+        lists them. Without it the event stays on the frame only.
+      example: Home
+      selector:
+        text: {}
     frame_id:
       name: Frame ID
       description: >-
@@ -150,6 +159,15 @@ update_event:
       name: Location
       description: >-
         New location.
+      selector:
+        text: {}
+    calendar:
+      name: Sync to calendar
+      description: >-
+        A connected Google or iCloud calendar to copy the event to, by its
+        name (or account/name when two share a name). skylight.get_calendars
+        lists them. Without it the event stays on the frame only.
+      example: Home
       selector:
         text: {}
     frame_id:
@@ -593,3 +611,17 @@ add_recipe_to_grocery_list:
       selector:
         text: {}
     frame_id: *frame_id
+
+get_calendars:
+  name: Get calendars
+  description: >-
+    List the calendars connected to the frame, with the names the Sync to
+    calendar field of Create event and Update event accepts.
+  fields:
+    frame_id:
+      name: Frame ID
+      description: >-
+        Target frame ID. Only required when multiple Skylight frames are
+        configured. When omitted, the single configured frame is used.
+      selector:
+        text: {}

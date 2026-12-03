@@ -26,6 +26,25 @@ class FakeAPI:
             {"id": "13", "attributes": {"label": "US Holidays", "linked_to_profile": False}},
         ]}
 
+    async def get_source_calendars(self, frame_id):
+        return {
+            "data": [
+                {"id": "101", "attributes": {"label": "Home", "source_id": "https://p1.caldav.icloud.com/1/calendars/home/", "editable": True},
+                 "relationships": {"calendar_account": {"data": {"id": "7", "type": "calendar_account"}}}},
+                {"id": "102", "attributes": {"label": "moelsaied88@gmail.com", "source_id": "moelsaied88@gmail.com", "editable": True,
+                                             "default_for_new_events": True},
+                 "relationships": {"calendar_account": {"data": {"id": "8", "type": "calendar_account"}}}},
+                {"id": "103", "attributes": {"label": "Home", "source_id": "home-2", "editable": True},
+                 "relationships": {"calendar_account": {"data": {"id": "9", "type": "calendar_account"}}}},
+                {"id": "104", "attributes": {"label": "US Holidays", "source_id": "webcal://x", "editable": False}},
+            ],
+            "included": [
+                {"id": "7", "type": "calendar_account", "attributes": {"email": "moelsaied88@gmail.com"}},
+                {"id": "8", "type": "calendar_account", "attributes": {"email": "moelsaied88@gmail.com"}},
+                {"id": "9", "type": "calendar_account", "attributes": {"email": "marwa@example.com"}},
+            ],
+        }
+
     async def create_calendar_event(self, frame_id, **kwargs):
         self.calls.append((frame_id, kwargs))
         return {}
@@ -149,6 +168,45 @@ class CreateEventTests(unittest.TestCase):
     def test_unknown_name_is_an_error(self):
         with self.assertRaises(HomeAssistantError):
             self.run_action(summary="x", start=date(2026, 12, 1), assignees=["Robbie"])
+
+
+    # ── Sync to a connected calendar ──────────────────────────────────────
+    def test_no_calendar_sends_no_target(self):
+        body = self.run_action(summary="Trash", start=date(2026, 12, 1))
+        self.assertNotIn("calendar_id", body)
+        self.assertNotIn("calendar_account_id", body)
+
+    def test_calendar_by_account_and_name(self):
+        body = self.run_action(summary="Zach dentist", start=date(2026, 12, 10),
+                               calendar="MoElsaied88@gmail.com/home")
+        self.assertEqual(body["calendar_account_id"], "7")
+        self.assertEqual(body["calendar_id"], "https://p1.caldav.icloud.com/1/calendars/home/")
+
+    def test_calendar_by_unique_name_or_id(self):
+        body = self.run_action(summary="x", start=date(2026, 12, 1), calendar="moelsaied88@gmail.com")
+        self.assertEqual((body["calendar_account_id"], body["calendar_id"]), ("8", "moelsaied88@gmail.com"))
+        body = self.run_action(summary="x", start=date(2026, 12, 1), calendar="103")
+        self.assertEqual(body["calendar_id"], "home-2")
+
+    def test_ambiguous_unknown_and_read_only_calendars_are_errors(self):
+        for name in ("Home", "Nope", "US Holidays"):
+            with self.subTest(name=name), self.assertRaises(HomeAssistantError):
+                self.run_action(summary="x", start=date(2026, 12, 1), calendar=name)
+        self.assertEqual(self.api.calls, [])
+
+    def test_update_can_attach_a_calendar(self):
+        self.act("_update_event", event_id="9", calendar="marwa@example.com/Home")
+        body = self.api.calls[-1][1]
+        self.assertEqual((body["calendar_account_id"], body["calendar_id"]), ("9", "home-2"))
+        self.assertNotIn("summary", body)
+
+    def test_get_calendars_lists_names_and_flags(self):
+        out = self.act("_get_calendars")
+        self.assertEqual([c["name"] for c in out["calendars"]],
+                         ["Home", "moelsaied88@gmail.com", "Home", "US Holidays"])
+        self.assertEqual(out["calendars"][2]["account_email"], "marwa@example.com")
+        self.assertFalse(out["calendars"][3]["editable"])
+        self.assertTrue(out["calendars"][1]["default_for_new_events"])
 
 
 if __name__ == "__main__":
